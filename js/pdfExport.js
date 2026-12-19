@@ -453,17 +453,9 @@ export function generateInspectionPdfBytes(report, settings = {}) {
       { label: 'PROPERTY TYPE', val: report.propertyType || '—' },
     ],
     [
-      { label: 'CLIENT / OWNER', val: report.clientName || '—' },
-      {
-        label: 'INSPECTOR',
-        val: [report.inspectorName, report.inspectorLicense ? `(${report.inspectorLicense})` : '']
-          .filter(Boolean)
-          .join(' ') || '—',
-      },
-      {
-        label: 'COMPANY / CONDITIONS',
-        val: [report.inspectorCompany, report.weatherConditions].filter(Boolean).join(' • ') || '—',
-      },
+      { label: 'INSPECTOR', val: report.inspectorName || '—' },
+      { label: 'COMPANY', val: report.inspectorCompany || '—' },
+      { label: 'WEATHER / CONDITIONS', val: report.weatherConditions || '—' },
     ],
   ];
 

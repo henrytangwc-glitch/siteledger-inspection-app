@@ -9,13 +9,11 @@ const STORE_REPORTS = 'reports';
 const STORE_SETTINGS = 'settings';
 
 export const PROPERTY_TYPES = [
-  'Commercial / Office',
-  'Multi-Family Residential',
-  'Single-Family Residential',
-  'Mixed-Use Property',
-  'Industrial / Warehouse',
-  'Retail / Hospitality',
-  'Facility / Institutional',
+  'Residential',
+  'Commercial',
+  'Office',
+  'Industrial',
+  'Others',
 ];
 
 export const FINDING_CATEGORIES = [
@@ -36,8 +34,7 @@ export const SEVERITY_LEVELS = [
 export const DEFAULT_SETTINGS = {
   id: 'app-settings',
   inspectorName: '',
-  inspectorCompany: '',
-  inspectorLicense: '',
+  inspectorCompany: 'Kai Shing',
   companyLogoDataUrl: '',
   aiProvider: 'offline', // 'offline' | 'gemini' | 'openai'
   aiApiKey: '',
@@ -241,13 +238,11 @@ export function createBlankReport(settings = DEFAULT_SETTINGS) {
     id: generateId('rpt'),
     reportCode: `INSP-${todayISO().replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`,
     title: 'Property Inspection Report',
-    propertyName: '',
-    propertyAddress: '',
+    propertyName: 'Park Island',
+    propertyAddress: '8, Park Lai Road, Ma Wan, N.T.',
     propertyType: PROPERTY_TYPES[0],
-    clientName: '',
     inspectorName: settings.inspectorName || '',
-    inspectorCompany: settings.inspectorCompany || '',
-    inspectorLicense: settings.inspectorLicense || '',
+    inspectorCompany: settings.inspectorCompany || DEFAULT_SETTINGS.inspectorCompany,
     inspectionDate: todayISO(),
     weatherConditions: 'Clear / Dry',
     executiveSummary: '',
@@ -347,18 +342,23 @@ export async function deleteReport(id) {
 }
 
 export async function getSettings() {
+  const normalize = (saved) => {
+    const merged = { ...DEFAULT_SETTINGS, ...(saved || {}) };
+    if (!merged.inspectorCompany) merged.inspectorCompany = DEFAULT_SETTINGS.inspectorCompany;
+    return merged;
+  };
   const db = await openDB();
   if (db) {
     try {
       const tx = db.transaction(STORE_SETTINGS, 'readonly');
       const saved = await reqPromise(tx.objectStore(STORE_SETTINGS).get('app-settings'));
-      return { ...DEFAULT_SETTINGS, ...(saved || {}) };
+      return normalize(saved);
     } catch {
       fallbackStorageModeAfterIdbFailure();
     }
   }
   const saved = safeLocalStorageGet('siteledger_settings');
-  memorySettings = { ...DEFAULT_SETTINGS, ...(saved || memorySettings) };
+  memorySettings = normalize(saved || memorySettings);
   return memorySettings;
 }
 

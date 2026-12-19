@@ -300,7 +300,7 @@ function renderLibraryView() {
   const q = state.librarySearch.trim().toLowerCase();
   const filtered = state.reports.filter((r) => {
     if (!q) return true;
-    const hay = `${r.title} ${r.propertyName} ${r.propertyAddress} ${r.reportCode} ${r.clientName}`.toLowerCase();
+    const hay = `${r.title} ${r.propertyName} ${r.propertyAddress} ${r.reportCode}`.toLowerCase();
     return hay.includes(q);
   });
 
@@ -632,13 +632,14 @@ function renderFindingsView(report) {
    ========================================================================== */
 
 function renderDetailsView(report) {
+  const selectedType = PROPERTY_TYPES.includes(report.propertyType) ? report.propertyType : PROPERTY_TYPES[0];
   return `
     <main class="main-content">
       ${renderStorageNoticeBanner()}
       <div class="section-header">
         <div>
           <h1 class="page-title">Property &amp; Report Details</h1>
-          <p class="page-subtitle">Configure site information, inspector credentials, and the executive summary shown on the PDF report.</p>
+          <p class="page-subtitle">Configure site information, inspector details, and the executive summary shown on the PDF report.</p>
         </div>
         <button type="button" class="btn btn-primary" id="btn-save-details">${icon('check')} Save Details</button>
       </div>
@@ -647,7 +648,7 @@ function renderDetailsView(report) {
         <div class="form-grid">
           <div class="form-field">
             <label class="form-label" for="det-title">Report Title</label>
-            <input id="det-title" name="title" class="text-input" value="${esc(report.title)}" placeholder="e.g., Annual Property &amp; Building Envelope Inspection" />
+            <input id="det-title" name="title" class="text-input" value="${esc(report.title)}" placeholder="e.g., Property Inspection Report" />
           </div>
           <div class="form-field">
             <label class="form-label" for="det-code">Report Code / Reference</label>
@@ -656,47 +657,38 @@ function renderDetailsView(report) {
 
           <div class="form-field">
             <label class="form-label" for="det-prop-name">Property / Building Name</label>
-            <input id="det-prop-name" name="propertyName" class="text-input" value="${esc(report.propertyName)}" placeholder="e.g., Harborview Commercial Plaza" />
+            <input id="det-prop-name" name="propertyName" class="text-input" value="${esc(report.propertyName)}" placeholder="Park Island" />
           </div>
           <div class="form-field">
             <label class="form-label" for="det-prop-type">Property Type</label>
             <select id="det-prop-type" name="propertyType" class="select-input">
               ${PROPERTY_TYPES.map(
-                (t) => `<option value="${esc(t)}" ${report.propertyType === t ? 'selected' : ''}>${esc(t)}</option>`
+                (t) => `<option value="${esc(t)}" ${selectedType === t ? 'selected' : ''}>${esc(t)}</option>`
               ).join('')}
             </select>
           </div>
 
           <div class="form-field span-2">
             <label class="form-label" for="det-prop-addr">Property Address</label>
-            <input id="det-prop-addr" name="propertyAddress" class="text-input" value="${esc(report.propertyAddress)}" placeholder="Street address, suite/unit, city" />
+            <input id="det-prop-addr" name="propertyAddress" class="text-input" value="${esc(report.propertyAddress)}" placeholder="8, Park Lai Road, Ma Wan, N.T." />
           </div>
 
-          <div class="form-field">
-            <label class="form-label" for="det-client">Client / Property Owner</label>
-            <input id="det-client" name="clientName" class="text-input" value="${esc(report.clientName)}" placeholder="Owner, HOA, or Asset Management firm" />
-          </div>
           <div class="form-field">
             <label class="form-label" for="det-date">Inspection Date</label>
             <input id="det-date" name="inspectionDate" type="date" class="text-input mono" value="${esc(report.inspectionDate)}" />
           </div>
-
-          <div class="form-field">
-            <label class="form-label" for="det-inspector">Inspector Name</label>
-            <input id="det-inspector" name="inspectorName" class="text-input" value="${esc(report.inspectorName)}" placeholder="Full name &amp; credentials" />
-          </div>
-          <div class="form-field">
-            <label class="form-label" for="det-company">Inspection Company</label>
-            <input id="det-company" name="inspectorCompany" class="text-input" value="${esc(report.inspectorCompany)}" placeholder="Firm or facility management team" />
-          </div>
-
-          <div class="form-field">
-            <label class="form-label" for="det-license">License / Certification #</label>
-            <input id="det-license" name="inspectorLicense" class="text-input mono" value="${esc(report.inspectorLicense)}" placeholder="Optional" />
-          </div>
           <div class="form-field">
             <label class="form-label" for="det-weather">Weather / Site Conditions</label>
             <input id="det-weather" name="weatherConditions" class="text-input" value="${esc(report.weatherConditions)}" placeholder="e.g., Clear, 22°C, Dry" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="det-inspector">Inspector Name</label>
+            <input id="det-inspector" name="inspectorName" class="text-input" value="${esc(report.inspectorName)}" placeholder="Full name" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="det-company">Inspection Company</label>
+            <input id="det-company" name="inspectorCompany" class="text-input" value="${esc(report.inspectorCompany)}" placeholder="Kai Shing" />
           </div>
 
           <div class="form-field span-2">
@@ -780,16 +772,16 @@ function renderPreviewView(report) {
             <strong>${esc(report.propertyType || '—')}</strong>
           </div>
           <div class="sheet-meta-cell">
-            <span>Client / Owner</span>
-            <strong>${esc(report.clientName || '—')}</strong>
-          </div>
-          <div class="sheet-meta-cell">
             <span>Inspector</span>
-            <strong>${esc([report.inspectorName, report.inspectorLicense ? `(${report.inspectorLicense})` : ''].filter(Boolean).join(' ') || '—')}</strong>
+            <strong>${esc(report.inspectorName || '—')}</strong>
           </div>
           <div class="sheet-meta-cell">
-            <span>Company &amp; Conditions</span>
-            <strong>${esc([report.inspectorCompany, report.weatherConditions].filter(Boolean).join(' • ') || '—')}</strong>
+            <span>Company</span>
+            <strong>${esc(report.inspectorCompany || '—')}</strong>
+          </div>
+          <div class="sheet-meta-cell">
+            <span>Weather / Conditions</span>
+            <strong>${esc(report.weatherConditions || '—')}</strong>
           </div>
         </section>
 
@@ -1341,17 +1333,13 @@ function openSettingsModal() {
         <div class="form-grid">
           <div class="form-field">
             <label class="form-label" for="set-inspector">Default Inspector Name</label>
-            <input id="set-inspector" class="text-input" value="${esc(s.inspectorName)}" placeholder="e.g., Alex Chen, RICS" />
+            <input id="set-inspector" class="text-input" value="${esc(s.inspectorName)}" placeholder="e.g., Alex Chen" />
           </div>
           <div class="form-field">
             <label class="form-label" for="set-company">Default Company</label>
-            <input id="set-company" class="text-input" value="${esc(s.inspectorCompany)}" placeholder="e.g., Meridian Diagnostics" />
+            <input id="set-company" class="text-input" value="${esc(s.inspectorCompany)}" placeholder="Kai Shing" />
           </div>
-          <div class="form-field">
-            <label class="form-label" for="set-license">License / Cert #</label>
-            <input id="set-license" class="text-input mono" value="${esc(s.inspectorLicense)}" />
-          </div>
-          <div class="form-field">
+          <div class="form-field span-2">
             <label class="form-label" for="set-paper">PDF Paper Size</label>
             <select id="set-paper" class="select-input">
               <option value="a4" ${s.paperSize === 'a4' ? 'selected' : ''}>A4 (210 × 297 mm)</option>
@@ -1472,7 +1460,6 @@ function openSettingsModal() {
     state.settings = await saveSettings({
       inspectorName: backdrop.querySelector('#set-inspector').value.trim(),
       inspectorCompany: backdrop.querySelector('#set-company').value.trim(),
-      inspectorLicense: backdrop.querySelector('#set-license').value.trim(),
       paperSize: backdrop.querySelector('#set-paper').value,
       companyLogoDataUrl: logoDataUrl,
       aiProvider: providerSelect.value,
@@ -1531,11 +1518,9 @@ async function saveDetailsForm(report, silent = false) {
     propertyName: String(fd.get('propertyName') || '').trim(),
     propertyType: String(fd.get('propertyType') || PROPERTY_TYPES[0]),
     propertyAddress: String(fd.get('propertyAddress') || '').trim(),
-    clientName: String(fd.get('clientName') || '').trim(),
     inspectionDate: String(fd.get('inspectionDate') || ''),
     inspectorName: String(fd.get('inspectorName') || '').trim(),
     inspectorCompany: String(fd.get('inspectorCompany') || '').trim(),
-    inspectorLicense: String(fd.get('inspectorLicense') || '').trim(),
     weatherConditions: String(fd.get('weatherConditions') || '').trim(),
     executiveSummary: String(fd.get('executiveSummary') || '').trim(),
   };

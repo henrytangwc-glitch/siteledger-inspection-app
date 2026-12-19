@@ -14,7 +14,9 @@ import {
   buildRawMimeEmailWithPdf,
 } from '../js/gmailSend.js';
 import {
+  PROPERTY_TYPES,
   FINDING_CATEGORIES,
+  createBlankReport,
   duplicateReportRecord,
   encodeReportSaveCode,
   parseImportedBackupJson,
@@ -208,12 +210,11 @@ test('Pure-JS PDF 1.4 generator embeds real JPEG photo and builds valid PDF stru
   const pdfBytes = generateInspectionPdfBytes({
     reportCode: 'INSP-TEST-001',
     title: 'Annual Property Inspection',
-    propertyName: 'Harborview Plaza',
-    propertyAddress: '288 Harbour Road, Hong Kong',
-    propertyType: 'Mixed-Use Property',
-    clientName: 'Harborview Management',
+    propertyName: 'Park Island',
+    propertyAddress: '8, Park Lai Road, Ma Wan, N.T.',
+    propertyType: 'Residential',
     inspectorName: 'Alex Chen',
-    inspectorCompany: 'Meridian Diagnostics',
+    inspectorCompany: 'Kai Shing',
     inspectionDate: '2026-12-14',
     weatherConditions: 'Clear, 20°C',
     executiveSummary: 'Inspection identified one major moisture stain requiring HVAC condensate review.',
@@ -244,11 +245,24 @@ test('Pure-JS PDF 1.4 generator embeds real JPEG photo and builds valid PDF stru
   assert.ok(text.trimEnd().endsWith('%%EOF'), 'PDF ends with %%EOF');
   assert.match(text, /\/Subtype \/Image/);
   assert.match(text, /\/Filter \/DCTDecode/);
-  assert.match(text, /Harborview Plaza/);
+  assert.match(text, /Park Island/);
+  assert.match(text, /Kai Shing/);
   assert.match(text, /Level 6 - Unit 6B Ceiling/);
   assert.ok(!text.includes('GPS:'), 'PDF output does not include GPS coordinates');
+  assert.ok(!text.includes('CLIENT / OWNER'), 'PDF output does not include Client / Owner field');
   assert.match(text, /Page 1 of /);
   assert.ok(!text.includes('NaN'), 'No NaN coordinates in PDF stream');
+});
+
+test('Default blank report uses Park Island, Ma Wan address, Residential type, Kai Shing, and omits client/license', () => {
+  assert.deepEqual(PROPERTY_TYPES, ['Residential', 'Commercial', 'Office', 'Industrial', 'Others']);
+  const blank = createBlankReport();
+  assert.equal(blank.propertyName, 'Park Island');
+  assert.equal(blank.propertyAddress, '8, Park Lai Road, Ma Wan, N.T.');
+  assert.equal(blank.propertyType, 'Residential');
+  assert.equal(blank.inspectorCompany, 'Kai Shing');
+  assert.equal('clientName' in blank, false);
+  assert.equal('inspectorLicense' in blank, false);
 });
 
 test('Gmail delivery helpers format report summary and build RFC 2822 MIME PDF attachment', () => {

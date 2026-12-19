@@ -39,18 +39,16 @@ export async function buildSamplePropertyInspection() {
   return {
     id: generateId('rpt'),
     reportCode: 'INSP-20261214-408',
-    title: 'Annual Property & Building Envelope Inspection',
-    propertyName: 'Harborview Commercial & Residential Plaza',
-    propertyAddress: '288 Harbour Road, Suite 100–800, Wan Chai, Hong Kong',
-    propertyType: 'Mixed-Use Property',
-    clientName: 'Harborview Asset Management Ltd.',
-    inspectorName: 'Alex Chen, RICS',
-    inspectorCompany: 'Meridian Building Diagnostics',
-    inspectorLicense: 'BI-2024-88412',
+    title: 'Property & Facilities Inspection Report',
+    propertyName: 'Park Island',
+    propertyAddress: '8, Park Lai Road, Ma Wan, N.T.',
+    propertyType: 'Residential',
+    inspectorName: 'Alex Chen',
+    inspectorCompany: 'Kai Shing',
     inspectionDate: '2026-12-14',
     weatherConditions: 'Overcast, 19°C, Light Breeze',
     executiveSummary:
-      'A visual property and facility condition inspection was conducted across mechanical rooms, upper-floor common corridors, and the main TPO roof deck of Harborview Plaza. Three actionable deficiencies were documented: one (1) Critical electrical safety hazard in the Basement Utility Room requiring immediate remediation, and two (2) Major moisture/waterproofing defects affecting Unit 6B HVAC ceiling finishes and Roof Sector North pipe flashing. Prompt corrective maintenance is recommended to mitigate life-safety exposure and prevent progressive water intrusion.',
+      'A visual property and facility condition inspection was conducted across mechanical rooms, upper-floor common corridors, and the main TPO roof deck of Park Island. Three actionable deficiencies were documented: one (1) Critical electrical safety hazard in the Basement Utility Room requiring immediate remediation, and two (2) Major moisture/waterproofing defects affecting Unit 6B HVAC ceiling finishes and Roof Sector North pipe flashing. Prompt corrective maintenance is recommended to mitigate life-safety exposure and prevent progressive water intrusion.',
     findings: [
       {
         id: generateId('fnd'),
