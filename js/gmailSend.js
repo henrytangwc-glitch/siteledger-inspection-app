@@ -100,7 +100,7 @@ export function formatReportEmailBody(report) {
     lines.push('No findings recorded.');
   } else {
     findings.forEach((f, idx) => {
-      const loc = [f.area || 'Unspecified Area', f.gpsCoords ? `GPS: ${f.gpsCoords}` : ''].filter(Boolean).join(' | ');
+      const loc = f.area || 'Unspecified Area';
       const photoCount = (f.photos || []).length;
       lines.push(
         `${idx + 1}. [${(f.severity || 'minor').toUpperCase()} - ${f.category || 'General'}]`,

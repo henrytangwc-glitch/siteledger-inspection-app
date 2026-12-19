@@ -19,17 +19,11 @@ export const PROPERTY_TYPES = [
 ];
 
 export const FINDING_CATEGORIES = [
-  'Roofing & Waterproofing',
-  'Plumbing & Drainage',
-  'Electrical',
-  'HVAC & Mechanical',
-  'Structural & Envelope',
-  'Fire & Life Safety',
-  'Interior Finishes',
-  'Exterior & Grounds',
-  'Elevators & Common Areas',
-  'Appliances & Fixtures',
-  'General Observation',
+  'Cleaning',
+  'Facilities maintenance',
+  'Gardening',
+  'Security',
+  'Others',
 ];
 
 export const SEVERITY_LEVELS = [
@@ -270,7 +264,6 @@ export function createBlankFinding(orderIndex = 0) {
     date: todayISO(),
     time: nowTimeHHMM(),
     area: '',
-    gpsCoords: '',
     category: FINDING_CATEGORIES[0],
     severity: 'major',
     rawComments: '',

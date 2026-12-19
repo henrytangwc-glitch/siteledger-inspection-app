@@ -553,9 +553,7 @@ export function generateInspectionPdfBytes(report, settings = {}) {
   } else {
     findings.forEach((f, idx) => {
       const dtText = `${f.date || '—'}\n${f.time || ''}`.trim();
-      const locText = [f.area || 'Unspecified Area', f.gpsCoords ? `GPS: ${f.gpsCoords}` : '']
-        .filter(Boolean)
-        .join('\n');
+      const locText = f.area || 'Unspecified Area';
       const probBody = [
         f.problemFound || f.rawComments || '—',
         f.recommendedAction ? `Action: ${f.recommendedAction}` : '',
@@ -633,7 +631,7 @@ export function generateInspectionPdfBytes(report, settings = {}) {
 
       // Finding card header
       doc.rect(m, doc.y, cw, 24, { fill: COLORS.brandLight, stroke: COLORS.border });
-      doc.text(`FINDING #${idx + 1}  —  ${f.category || 'General'}`, m + 10, doc.y + 7, {
+      doc.text(`FINDING #${idx + 1}  —  ${f.category || 'Others'}`, m + 10, doc.y + 7, {
         font: 'F2',
         size: 9,
         color: COLORS.brand,
@@ -649,7 +647,7 @@ export function generateInspectionPdfBytes(report, settings = {}) {
       doc.y += 29;
 
       // Date, Time, Location strip
-      const metaLine = `Date/Time: ${f.date || '—'} ${f.time || ''}   |   Location: ${f.area || '—'}${f.gpsCoords ? ` (${f.gpsCoords})` : ''}`;
+      const metaLine = `Date/Time: ${f.date || '—'} ${f.time || ''}   |   Location: ${f.area || '—'}`;
       const metaWrapped = wrapText(metaLine, cw - 8, 8, 'F3');
       doc.y = doc.textLines(metaWrapped, m + 4, doc.y, { font: 'F3', size: 8, lineHeight: 11, color: COLORS.muted });
       doc.y += 4;
@@ -688,9 +686,7 @@ export function generateInspectionPdfBytes(report, settings = {}) {
             const figLabel = `Fig ${idx + 1}.${pIdx + offsetIdx + 1}`;
             const captionText = [
               `${figLabel}${ph.caption ? ': ' + ph.caption : ''}`,
-              [ph.exifDate ? `${ph.exifDate} ${ph.exifTime || ''}`.trim() : '', ph.gpsCoords || '']
-                .filter(Boolean)
-                .join(' • '),
+              ph.exifDate ? `${ph.exifDate} ${ph.exifTime || ''}`.trim() : '',
             ]
               .filter(Boolean)
               .join('\n');

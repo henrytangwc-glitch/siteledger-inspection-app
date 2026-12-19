@@ -14,6 +14,7 @@ import {
   buildRawMimeEmailWithPdf,
 } from '../js/gmailSend.js';
 import {
+  FINDING_CATEGORIES,
   duplicateReportRecord,
   encodeReportSaveCode,
   parseImportedBackupJson,
@@ -145,23 +146,49 @@ test('EXIF date and DMS conversion helpers handle edge cases', () => {
   assert.equal(dmsToDecimal([37, 46, 29.64], 'S'), -37.7749);
 });
 
-test('Offline AI drafting produces formal findings and executive summary', () => {
+test('Offline AI drafting produces formal findings mapped to the 5 inspection categories and executive summary', () => {
+  assert.deepEqual(FINDING_CATEGORIES, [
+    'Cleaning',
+    'Facilities maintenance',
+    'Gardening',
+    'Security',
+    'Others',
+  ]);
+
   const elec = draftFindingOffline({
     rawComments: 'open breaker slot in electrical panel and missing labels',
     area: 'B1 Electrical Room',
     photoCount: 1,
   });
-  assert.equal(elec.suggestedCategory, 'Electrical');
+  assert.equal(elec.suggestedCategory, 'Facilities maintenance');
   assert.equal(elec.suggestedSeverity, 'critical');
   assert.match(elec.problemFound, /B1 Electrical Room/);
   assert.match(elec.recommendedAction, /licensed electrical contractor/i);
+
+  const cleaning = draftFindingOffline({
+    rawComments: 'dirty corridor floor with rubbish near lift lobby',
+    area: 'Level 2 Lobby',
+  });
+  assert.equal(cleaning.suggestedCategory, 'Cleaning');
+
+  const gardening = draftFindingOffline({
+    rawComments: 'overgrown hedge and dead plants in courtyard planter',
+    area: 'Main Courtyard',
+  });
+  assert.equal(gardening.suggestedCategory, 'Gardening');
+
+  const security = draftFindingOffline({
+    rawComments: 'broken magnetic lock on rear fire gate and CCTV camera offline',
+    area: 'Rear Service Entrance',
+  });
+  assert.equal(security.suggestedCategory, 'Security');
 
   const summary = draftExecutiveSummaryOffline({
     propertyName: 'Harborview Plaza',
     inspectionDate: '2026-12-14',
     findings: [
-      { severity: 'critical', category: 'Electrical', area: 'B1 Electrical Room' },
-      { severity: 'major', category: 'Roofing & Waterproofing', area: 'Main Roof' },
+      { severity: 'critical', category: 'Security', area: 'Rear Service Entrance' },
+      { severity: 'major', category: 'Facilities maintenance', area: 'Main Roof' },
     ],
   });
   assert.match(summary.executiveSummary, /Harborview Plaza/);
@@ -169,7 +196,7 @@ test('Offline AI drafting produces formal findings and executive summary', () =>
   assert.match(summary.executiveSummary, /1 Major/);
 });
 
-test('Pure-JS PDF 1.4 generator embeds real JPEG photo and builds valid PDF structure', async () => {
+test('Pure-JS PDF 1.4 generator embeds real JPEG photo and builds valid PDF structure without GPS field', async () => {
   const samplePath = path.resolve(__dirname, '../assets/samples/ceiling-leak.jpg');
   const jpgBuf = await fs.readFile(samplePath);
   const dataUrl = `data:image/jpeg;base64,${jpgBuf.toString('base64')}`;
@@ -195,8 +222,7 @@ test('Pure-JS PDF 1.4 generator embeds real JPEG photo and builds valid PDF stru
         date: '2026-12-14',
         time: '10:05',
         area: 'Level 6 — Unit 6B Ceiling',
-        gpsCoords: '22.28045° N, 114.17321° E',
-        category: 'HVAC & Mechanical',
+        category: 'Facilities maintenance',
         severity: 'major',
         problemFound: 'Moisture stain and peeling paint near ceiling HVAC diffuser.',
         recommendedAction: 'Inspect overhead condensate pan and refinish drywall.',
@@ -207,7 +233,6 @@ test('Pure-JS PDF 1.4 generator embeds real JPEG photo and builds valid PDF stru
             caption: 'Ceiling moisture stain near diffuser',
             exifDate: '2026-12-14',
             exifTime: '10:05',
-            gpsCoords: '22.28045° N, 114.17321° E',
           },
         ],
       },
@@ -221,6 +246,7 @@ test('Pure-JS PDF 1.4 generator embeds real JPEG photo and builds valid PDF stru
   assert.match(text, /\/Filter \/DCTDecode/);
   assert.match(text, /Harborview Plaza/);
   assert.match(text, /Level 6 - Unit 6B Ceiling/);
+  assert.ok(!text.includes('GPS:'), 'PDF output does not include GPS coordinates');
   assert.match(text, /Page 1 of /);
   assert.ok(!text.includes('NaN'), 'No NaN coordinates in PDF stream');
 });
@@ -238,8 +264,7 @@ test('Gmail delivery helpers format report summary and build RFC 2822 MIME PDF a
         date: '2026-12-14',
         time: '09:18',
         area: 'B1 Electrical Room',
-        gpsCoords: '22.28042° N, 114.17318° E',
-        category: 'Electrical',
+        category: 'Facilities maintenance',
         severity: 'critical',
         problemFound: 'Open breaker slot exposed on dead-front cover.',
         recommendedAction: 'Install UL-listed filler blank immediately.',
@@ -255,6 +280,7 @@ test('Gmail delivery helpers format report summary and build RFC 2822 MIME PDF a
   const body = formatReportEmailBody(sampleReport);
   assert.match(body, /B1 Electrical Room/);
   assert.match(body, /Open breaker slot/);
+  assert.ok(!body.includes('GPS:'), 'Email body does not include GPS coordinates');
 
   const composeUrl = buildGmailComposeUrl({ to: 'owner@gmail.com', subject, body });
   assert.ok(composeUrl.startsWith('https://mail.google.com/mail/?'));

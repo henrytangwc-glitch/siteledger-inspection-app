@@ -6,18 +6,38 @@
 
 const DOMAIN_RULES = [
   {
-    pattern: /\b(leak|water|stain|damp|wet|moisture|seep|drip|mold|mildew|bubbl|peel)/i,
-    category: 'Plumbing & Drainage',
-    severity: 'major',
-    problemPrefix: 'Evidence of moisture intrusion and surface water damage was observed',
+    pattern: /\b(trash|rubbish|litter|dirty|dirt|dust|grease|spill|odor|odour|smell|unclean|hygiene|sanitiz|mop|sweep|washroom|toilet\s*clean|bin|garbage|pest|cobweb|debris)/i,
+    category: 'Cleaning',
+    severity: 'minor',
+    problemPrefix: 'A housekeeping and cleanliness deficiency was observed',
     detailPhrase:
-      'Active or recurring moisture exposure risks substrate deterioration, concealed mold growth, and progressive finish failure.',
+      'Accumulated dirt, waste, or unhygienic surface conditions detract from property standards and may create slip, odor, or pest concerns.',
     action:
-      'Trace and remediate the underlying moisture source (plumbing line, condensate drain, or envelope penetration) promptly, verify dryness with a moisture meter, and repair/refinish affected materials.',
+      'Dispatch the cleaning team to thoroughly clean, sanitize, and clear the affected area, and review routine housekeeping schedules for this zone.',
+  },
+  {
+    pattern: /\b(garden|plant|tree|shrub|hedge|lawn|grass|weed|planter|irrigation|sprinkler\s*head|soil|foliage|branch|prune|pruning|landscape|landscaping|overgrown|dead\s*plant|flowerbed)/i,
+    category: 'Gardening',
+    severity: 'minor',
+    problemPrefix: 'A landscaping and grounds maintenance issue was documented',
+    detailPhrase:
+      'Overgrown vegetation, dead foliage, or impaired irrigation affects exterior presentation and may obstruct pathways or drainage.',
+    action:
+      'Schedule the gardening and landscaping contractor to prune, clear weeds/dead foliage, inspect irrigation lines, and restore landscaped areas.',
+  },
+  {
+    pattern: /\b(security|cctv|camera|lock|latch|access\s*card|keycard|intercom|gate|fence|guard|patrol|intrusion|burglar|unsecured|broken\s*lock|tailgat|access\s*control|door\s*ajar)/i,
+    category: 'Security',
+    severity: 'critical',
+    problemPrefix: 'A site security and access-control vulnerability was identified',
+    detailPhrase:
+      'Compromised locks, malfunctioning access hardware, or impaired surveillance coverage increases unauthorized entry and safety risks.',
+    action:
+      'Notify security management immediately to secure the area, repair or replace faulty access/surveillance hardware, and verify full system operation.',
   },
   {
     pattern: /\b(panel|breaker|electric|wire|wiring|outlet|gfci|shock|knockout|conduit|voltage|spark|switch|circuit)/i,
-    category: 'Electrical',
+    category: 'Facilities maintenance',
     severity: 'critical',
     problemPrefix: 'An electrical system deficiency presenting a potential safety hazard was identified',
     detailPhrase:
@@ -26,38 +46,8 @@ const DOMAIN_RULES = [
       'Engage a licensed electrical contractor immediately to correct the deficiency in accordance with applicable electrical safety codes and verify circuit integrity.',
   },
   {
-    pattern: /\b(roof|flash|flashing|membrane|tpo|shingle|gutter|downspout|parapet|sealant|caulk|ponding|skylight)/i,
-    category: 'Roofing & Waterproofing',
-    severity: 'major',
-    problemPrefix: 'Deterioration of the roofing and waterproofing assembly was documented',
-    detailPhrase:
-      'Compromised flashing, sealant joints, or drainage components heighten the risk of rainwater ingress into the building envelope.',
-    action:
-      'Have a qualified roofing contractor remove failed sealant or damaged components, restore watertight flashing/membrane details, and verify positive roof drainage.',
-  },
-  {
-    pattern: /\b(hvac|ac|air\s*con|duct|vent|diffuser|condensate|boiler|chiller|fan\s*coil|thermostat|filter|ahu)/i,
-    category: 'HVAC & Mechanical',
-    severity: 'major',
-    problemPrefix: 'An HVAC and mechanical system condition requiring corrective maintenance was observed',
-    detailPhrase:
-      'Impaired mechanical operation, insulation failure, or condensate drainage issues reduce thermal performance and may cause secondary moisture damage.',
-    action:
-      'Dispatch a certified HVAC technician to service the affected equipment, inspect duct insulation and condensate lines, and confirm normal operating parameters.',
-  },
-  {
-    pattern: /\b(crack|spall|rebar|concrete|foundation|settle|structural|beam|column|slab|masonry|brick|balcony)/i,
-    category: 'Structural & Envelope',
-    severity: 'major',
-    problemPrefix: 'Structural or building envelope surface distress was noted',
-    detailPhrase:
-      'Unaddressed cracking, spalling, or displacement can allow moisture penetration and accelerate material degradation over time.',
-    action:
-      'Monitor crack progression and engage a qualified structural/envelope specialist to evaluate root cause and execute appropriate masonry, concrete, or sealant repairs.',
-  },
-  {
     pattern: /\b(fire|extinguisher|sprinkler|alarm|smoke|exit\s*sign|egress|door\s*closer|hydrant|hose\s*reel)/i,
-    category: 'Fire & Life Safety',
+    category: 'Facilities maintenance',
     severity: 'critical',
     problemPrefix: 'A fire and life-safety compliance deficiency was identified',
     detailPhrase:
@@ -67,7 +57,7 @@ const DOMAIN_RULES = [
   },
   {
     pattern: /\b(trip|slip|railing|handrail|guardrail|stair|step|uneven|loose\s*tile|broken\s*glass|hazard)/i,
-    category: 'Exterior & Grounds',
+    category: 'Facilities maintenance',
     severity: 'critical',
     problemPrefix: 'A physical pedestrian safety and fall/trip hazard was observed',
     detailPhrase:
@@ -76,24 +66,34 @@ const DOMAIN_RULES = [
       'Cordon off or mark the hazard area immediately and perform permanent repair to restore safe, code-compliant conditions.',
   },
   {
-    pattern: /\b(pipe|valve|drain|faucet|toilet|sink|trap|rust|corro|pressure|pump|sump)/i,
-    category: 'Plumbing & Drainage',
+    pattern: /\b(leak|water|stain|damp|wet|moisture|seep|drip|mold|mildew|bubbl|peel)/i,
+    category: 'Facilities maintenance',
     severity: 'major',
-    problemPrefix: 'A plumbing and drainage component defect was noted',
+    problemPrefix: 'Evidence of moisture intrusion and surface water damage was observed',
     detailPhrase:
-      'Corrosion, leakage, or improper valve/drain function risks water loss, service disruption, and damage to adjacent building finishes.',
+      'Active or recurring moisture exposure risks substrate deterioration, concealed mold growth, and progressive finish failure.',
     action:
-      'Assign a licensed plumber to repair or replace the affected piping, fitting, or fixture and pressure-test for leak-free operation.',
+      'Trace and remediate the underlying moisture source (plumbing line, condensate drain, or envelope penetration) promptly, verify dryness with a moisture meter, and repair/refinish affected materials.',
   },
   {
-    pattern: /\b(paint|drywall|plaster|ceiling|wall|floor|carpet|tile|door|window|weatherstrip|seal|hinge|grout)/i,
-    category: 'Interior Finishes',
-    severity: 'minor',
-    problemPrefix: 'Localized wear and finish deterioration was recorded',
+    pattern: /\b(roof|flash|flashing|membrane|tpo|shingle|gutter|downspout|parapet|sealant|caulk|ponding|skylight)/i,
+    category: 'Facilities maintenance',
+    severity: 'major',
+    problemPrefix: 'Deterioration of the roofing and waterproofing assembly was documented',
     detailPhrase:
-      'While not indicative of immediate structural distress, timely repair will maintain property presentation and prevent further wear.',
+      'Compromised flashing, sealant joints, or drainage components heighten the risk of rainwater ingress into the building envelope.',
     action:
-      'Schedule routine building maintenance to prep, repair, re-seal, or refinish the affected surface to match adjacent finishes.',
+      'Have a qualified roofing contractor remove failed sealant or damaged components, restore watertight flashing/membrane details, and verify positive roof drainage.',
+  },
+  {
+    pattern: /\b(hvac|ac|air\s*con|duct|vent|diffuser|condensate|boiler|chiller|fan\s*coil|thermostat|filter|ahu|pipe|valve|drain|faucet|sink|trap|rust|corro|pump|sump|crack|spall|concrete|wall|paint|drywall|tile|floor|door|window|light|lamp|bulb|lift|elevator)/i,
+    category: 'Facilities maintenance',
+    severity: 'major',
+    problemPrefix: 'A building facilities and maintenance defect was observed',
+    detailPhrase:
+      'Unaddressed mechanical, plumbing, electrical, or building fabric wear reduces operational reliability and can lead to secondary damage.',
+    action:
+      'Assign qualified facilities maintenance personnel or a licensed specialist contractor to repair or replace the affected component and confirm normal operation.',
   },
 ];
 
@@ -109,7 +109,7 @@ export function draftFindingOffline({ rawComments, area, category, severity, pho
   const matched = DOMAIN_RULES.find((rule) => rule.pattern.test(note));
 
   const areaPhrase = area && area.trim() ? ` at ${area.trim()}` : '';
-  const suggestedCategory = matched ? matched.category : category || 'General Observation';
+  const suggestedCategory = matched ? matched.category : category || 'Others';
   const suggestedSeverity = matched ? matched.severity : severity || 'minor';
 
   const photoNote =
@@ -304,7 +304,7 @@ Return a JSON object with exact keys:
   "problemFound": "2-3 concise, formal professional inspection sentences describing the exact defect observed and its risk.",
   "recommendedAction": "1-2 actionable sentences specifying remediation steps and urgency.",
   "suggestedSeverity": "one of: critical, major, minor, observation",
-  "suggestedCategory": "one of: Roofing & Waterproofing, Plumbing & Drainage, Electrical, HVAC & Mechanical, Structural & Envelope, Fire & Life Safety, Interior Finishes, Exterior & Grounds, Elevators & Common Areas, Appliances & Fixtures, General Observation"
+  "suggestedCategory": "one of: Cleaning, Facilities maintenance, Gardening, Security, Others"
 }`;
 
   const parsed =

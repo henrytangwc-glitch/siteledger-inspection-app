@@ -24,7 +24,7 @@ import {
   exportReportJson,
   parseImportedBackupJson,
 } from './storage.js';
-import { extractPhotoMetadata, getDeviceLocation } from './exif.js';
+import { extractPhotoMetadata } from './exif.js';
 import { compressImageFile, resizeDataUrl } from './image.js';
 import { openPhotoAnnotator } from './annotator.js';
 import { draftFindingWithAI, draftExecutiveSummaryWithAI } from './aiDraft.js';
@@ -451,7 +451,7 @@ function renderFindingsView(report) {
     if (state.filterSeverity !== 'all' && f.severity !== state.filterSeverity) return false;
     if (state.filterCategory !== 'all' && f.category !== state.filterCategory) return false;
     if (q) {
-      const hay = `${f.area} ${f.gpsCoords} ${f.problemFound} ${f.rawComments} ${f.recommendedAction} ${f.category} ${f.date}`.toLowerCase();
+      const hay = `${f.area} ${f.problemFound} ${f.rawComments} ${f.recommendedAction} ${f.category} ${f.date}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -523,7 +523,7 @@ function renderFindingsView(report) {
               <h2>${findings.length === 0 ? 'No Inspection Findings Logged Yet' : 'No Findings Match Current Filters'}</h2>
               <p>${
                 findings.length === 0
-                  ? 'Tap "Add Photo Finding" to capture or upload site photos. Date, time, and GPS location will auto-fill from photo EXIF metadata.'
+                  ? 'Tap "Add Photo Finding" to capture or upload site photos. Date and time will auto-fill from photo EXIF metadata.'
                   : 'Adjust your severity, category, or search filters to view all logged findings.'
               }</p>
               <div class="empty-state-actions">
@@ -576,7 +576,7 @@ function renderFindingsView(report) {
                           <div class="finding-tags">
                             <span class="finding-index">#${realIndex + 1}</span>
                             <span class="badge badge-${esc(f.severity)}">${esc(severityLabel(f.severity))}</span>
-                            <span class="badge badge-neutral">${esc(f.category || 'General')}</span>
+                            <span class="badge badge-neutral">${esc(f.category || 'Others')}</span>
                           </div>
                         </div>
 
@@ -584,7 +584,6 @@ function renderFindingsView(report) {
                           <span class="finding-meta-item mono">${icon('calendar')} ${esc(f.date || 'No date')}</span>
                           <span class="finding-meta-item mono">${icon('clock')} ${esc(f.time || '--:--')}</span>
                           <span class="finding-meta-item">${icon('mapPin')} <strong>${esc(f.area || 'Unspecified Area')}</strong></span>
-                          ${f.gpsCoords ? `<span class="finding-meta-item mono">${icon('crosshair')} ${esc(f.gpsCoords)}</span>` : ''}
                         </div>
 
                         <p class="finding-problem">${esc(f.problemFound || f.rawComments || 'No problem description entered.')}</p>
@@ -844,7 +843,6 @@ function renderPreviewView(report) {
                               </td>
                               <td>
                                 <div><strong>${esc(f.area || '—')}</strong></div>
-                                ${f.gpsCoords ? `<div class="mono" style="font-size:0.72rem;color:var(--ink-muted);margin-top:0.15rem;">${esc(f.gpsCoords)}</div>` : ''}
                               </td>
                               <td>
                                 <span class="badge badge-${esc(f.severity)}">${esc(severityLabel(f.severity))}</span>
@@ -883,17 +881,12 @@ function renderPreviewView(report) {
                           <div class="finding-tags">
                             <span class="finding-index">#${idx + 1}</span>
                             <span class="badge badge-${esc(f.severity)}">${esc(severityLabel(f.severity))}</span>
-                            <strong>${esc(f.category || 'General')}</strong>
+                            <strong>${esc(f.category || 'Others')}</strong>
                           </div>
                           <div class="mono" style="font-size:0.78rem;color:var(--ink-muted);">
                             ${esc(f.date || '—')} ${esc(f.time || '')} • ${esc(f.area || 'Unspecified Area')}
                           </div>
                         </div>
-                        ${
-                          f.gpsCoords
-                            ? `<div class="mono" style="font-size:0.75rem;color:var(--ink-muted);margin-bottom:0.5rem;">GPS: ${esc(f.gpsCoords)}</div>`
-                            : ''
-                        }
                         <p style="margin:0 0 0.55rem;font-size:0.9rem;"><strong>Problem Found:</strong> ${esc(f.problemFound || f.rawComments || '—')}</p>
                         ${
                           f.recommendedAction
@@ -912,7 +905,7 @@ function renderPreviewView(report) {
                                         <figcaption>
                                           <strong>Fig ${idx + 1}.${pi + 1}${p.caption ? `: ${esc(p.caption)}` : ''}</strong>
                                           <span class="mono" style="font-size:0.71rem;color:var(--ink-muted);">
-                                            ${esc([p.exifDate ? `${p.exifDate} ${p.exifTime || ''}`.trim() : '', p.gpsCoords || '', p.camera || ''].filter(Boolean).join(' • '))}
+                                            ${esc([p.exifDate ? `${p.exifDate} ${p.exifTime || ''}`.trim() : '', p.camera || ''].filter(Boolean).join(' • '))}
                                           </span>
                                         </figcaption>
                                       </figure>
@@ -964,10 +957,9 @@ function openFindingEditor(existingFinding = null) {
     ? JSON.parse(JSON.stringify(existingFinding))
     : createBlankFinding((report.findings || []).length);
 
-  // Track if user manually edited date/time/gps so first EXIF photo auto-fills cleanly
+  // Track if user manually edited date/time so first EXIF photo auto-fills cleanly
   let userTouchedDate = isEdit;
   let userTouchedTime = isEdit;
-  let userTouchedGps = isEdit && Boolean(draft.gpsCoords);
 
   const modalRoot = document.getElementById('modal-root');
   const backdrop = document.createElement('div');
@@ -979,12 +971,14 @@ function openFindingEditor(existingFinding = null) {
       ? `${state.settings.aiProvider === 'gemini' ? 'Gemini' : 'OpenAI'} Vision AI`
       : 'Built-in Offline Smart Enhancer';
 
+  const selectedCategory = FINDING_CATEGORIES.includes(draft.category) ? draft.category : 'Others';
+
   backdrop.innerHTML = `
     <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="fnd-modal-title">
       <div class="modal-header">
         <div>
           <h2 id="fnd-modal-title">${isEdit ? 'Edit Inspection Finding' : 'Add Inspection Finding'}</h2>
-          <span class="form-hint">Upload or capture photos to auto-fill Date, Time &amp; GPS from EXIF metadata.</span>
+          <span class="form-hint">Upload or capture photos to auto-fill Date &amp; Time from EXIF metadata.</span>
         </div>
         <button type="button" class="btn btn-ghost btn-icon" id="fnd-close" aria-label="Close modal">${icon('x')}</button>
       </div>
@@ -1004,12 +998,12 @@ function openFindingEditor(existingFinding = null) {
                 <input type="file" id="fnd-file-input" accept="image/*" multiple style="display:none;" />
               </label>
             </div>
-            <span class="form-hint">Drag &amp; drop photos here. EXIF timestamp and GPS coordinates are extracted automatically.</span>
+            <span class="form-hint">Drag &amp; drop photos here. EXIF date and time are extracted automatically.</span>
           </div>
           <div id="fnd-photos-grid" class="editor-photos-grid" style="margin-top:0.65rem;"></div>
         </div>
 
-        <!-- Date, Time, GPS & Location -->
+        <!-- Date, Time & Severity -->
         <div class="form-grid-3">
           <div class="form-field">
             <label class="form-label" for="fnd-date">Date</label>
@@ -1029,6 +1023,7 @@ function openFindingEditor(existingFinding = null) {
           </div>
         </div>
 
+        <!-- Location & Inspection Category -->
         <div class="form-grid">
           <div class="form-field">
             <label class="form-label" for="fnd-area">Location / Property Area</label>
@@ -1038,21 +1033,13 @@ function openFindingEditor(existingFinding = null) {
             </datalist>
           </div>
           <div class="form-field">
-            <label class="form-label" for="fnd-gps">GPS Coordinates (Auto EXIF / Device)</label>
-            <div class="input-with-btn">
-              <input type="text" id="fnd-gps" class="text-input mono" value="${esc(draft.gpsCoords)}" placeholder="e.g., 22.28042° N, 114.17318° E" />
-              <button type="button" class="btn btn-secondary btn-sm" id="fnd-get-gps" title="Use device GPS">${icon('crosshair')} GPS</button>
-            </div>
+            <label class="form-label" for="fnd-category">Inspection Category</label>
+            <select id="fnd-category" class="select-input">
+              ${FINDING_CATEGORIES.map(
+                (c) => `<option value="${esc(c)}" ${selectedCategory === c ? 'selected' : ''}>${esc(c)}</option>`
+              ).join('')}
+            </select>
           </div>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label" for="fnd-category">Inspection Category</label>
-          <select id="fnd-category" class="select-input">
-            ${FINDING_CATEGORIES.map(
-              (c) => `<option value="${esc(c)}" ${draft.category === c ? 'selected' : ''}>${esc(c)}</option>`
-            ).join('')}
-          </select>
         </div>
 
         <!-- Quick Inspector Comments + AI Assist -->
@@ -1095,7 +1082,6 @@ function openFindingEditor(existingFinding = null) {
   const photosGrid = backdrop.querySelector('#fnd-photos-grid');
   const dateInput = backdrop.querySelector('#fnd-date');
   const timeInput = backdrop.querySelector('#fnd-time');
-  const gpsInput = backdrop.querySelector('#fnd-gps');
   const areaInput = backdrop.querySelector('#fnd-area');
   const sevSelect = backdrop.querySelector('#fnd-severity');
   const catSelect = backdrop.querySelector('#fnd-category');
@@ -1105,7 +1091,6 @@ function openFindingEditor(existingFinding = null) {
 
   dateInput.addEventListener('change', () => (userTouchedDate = true));
   timeInput.addEventListener('change', () => (userTouchedTime = true));
-  gpsInput.addEventListener('input', () => (userTouchedGps = true));
 
   function renderEditorPhotos() {
     if (draft.photos.length === 0) {
@@ -1124,14 +1109,13 @@ function openFindingEditor(existingFinding = null) {
               <input type="text" class="text-input" style="padding:0.35rem 0.55rem;font-size:0.78rem;" placeholder="Photo caption..." value="${esc(p.caption || '')}" data-photo-caption="${esc(p.id)}" />
               <div class="exif-tag-line">
                 ${p.exifDate ? `<span>${esc(p.exifDate)} ${esc(p.exifTime || '')}</span>` : '<span>No EXIF date</span>'}
-                ${p.gpsCoords ? `<span>• ${esc(p.gpsCoords)}</span>` : ''}
               </div>
               <div class="editor-photo-btns">
                 <button type="button" class="btn btn-secondary btn-sm" data-photo-annotate="${esc(p.id)}">${icon('pencil')} Annotate</button>
                 <div style="display:flex;gap:0.2rem;">
                   ${
-                    p.exifDate || p.gpsCoords
-                      ? `<button type="button" class="btn btn-ghost btn-sm" data-photo-sync="${esc(p.id)}" title="Apply this photo's EXIF date, time &amp; GPS to finding">Sync EXIF</button>`
+                    p.exifDate
+                      ? `<button type="button" class="btn btn-ghost btn-sm" data-photo-sync="${esc(p.id)}" title="Apply this photo's EXIF date &amp; time to finding">Sync EXIF</button>`
                       : ''
                   }
                   <button type="button" class="btn btn-danger-ghost btn-icon" data-photo-remove="${esc(p.id)}" title="Remove photo" aria-label="Remove photo">${icon('trash')}</button>
@@ -1166,7 +1150,6 @@ function openFindingEditor(existingFinding = null) {
           caption: '',
           exifDate: meta.date || '',
           exifTime: meta.time || '',
-          gpsCoords: meta.gpsFormatted || '',
           camera: meta.camera || '',
         };
         draft.photos.push(photo);
@@ -1181,11 +1164,6 @@ function openFindingEditor(existingFinding = null) {
           userTouchedTime = true;
           exifApplied = true;
         }
-        if (!userTouchedGps && meta.gpsFormatted) {
-          gpsInput.value = meta.gpsFormatted;
-          userTouchedGps = true;
-          exifApplied = true;
-        }
       } catch (err) {
         showToast(`Could not process ${file.name}: ${err.message}`, 'error');
       }
@@ -1193,7 +1171,7 @@ function openFindingEditor(existingFinding = null) {
 
     renderEditorPhotos();
     if (exifApplied) {
-      showToast('Auto-filled metadata from photo EXIF');
+      showToast('Auto-filled date & time from photo EXIF');
     } else {
       showToast(`Added ${files.length} photo${files.length > 1 ? 's' : ''}`);
     }
@@ -1252,8 +1230,7 @@ function openFindingEditor(existingFinding = null) {
       if (!ph) return;
       if (ph.exifDate) dateInput.value = ph.exifDate;
       if (ph.exifTime) timeInput.value = ph.exifTime;
-      if (ph.gpsCoords) gpsInput.value = ph.gpsCoords;
-      showToast('Synced Date, Time & GPS from photo EXIF');
+      showToast('Synced Date & Time from photo EXIF');
       return;
     }
 
@@ -1261,22 +1238,6 @@ function openFindingEditor(existingFinding = null) {
     if (rmBtn) {
       draft.photos = draft.photos.filter((p) => p.id !== rmBtn.dataset.photoRemove);
       renderEditorPhotos();
-    }
-  });
-
-  // Device Geolocation button
-  backdrop.querySelector('#fnd-get-gps').addEventListener('click', async () => {
-    const btn = backdrop.querySelector('#fnd-get-gps');
-    btn.disabled = true;
-    try {
-      const loc = await getDeviceLocation();
-      gpsInput.value = loc.gpsFormatted;
-      userTouchedGps = true;
-      showToast('Captured device GPS coordinates');
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      btn.disabled = false;
     }
   });
 
@@ -1327,7 +1288,6 @@ function openFindingEditor(existingFinding = null) {
       date: dateInput.value || draft.date,
       time: timeInput.value || draft.time,
       area: areaInput.value.trim(),
-      gpsCoords: gpsInput.value.trim(),
       severity: sevSelect.value,
       category: catSelect.value,
       rawComments: rawInput.value.trim(),
